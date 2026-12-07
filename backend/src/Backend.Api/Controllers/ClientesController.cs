@@ -1,12 +1,15 @@
-﻿using Backend.Api.Data;
+using Backend.Api.Data;
 using Backend.Api.Dtos;
 using Backend.Api.Models;
+using Backend.Api.Security;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Api.Controllers;
 
 [ApiController]
+[Authorize(AuthenticationSchemes = SessionDefaults.Scheme)]
 [Route("api/clientes")]
 public class ClientesController(TiendaContext db) : ControllerBase
 {
@@ -21,6 +24,8 @@ public class ClientesController(TiendaContext db) : ControllerBase
         await db.Clientes.FindAsync(id) is { } c ? ToDto(c) : NotFound();
 
     [HttpPost]
+
+    [ValidateCsrf]
     public async Task<ActionResult<ClienteDto>> Create(ClienteDto dto)
     {
         if (await db.Clientes.AnyAsync(c => c.Email == dto.Email)) return Conflict(new { error = "El email ya está registrado." });
@@ -31,6 +36,8 @@ public class ClientesController(TiendaContext db) : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+
+    [ValidateCsrf]
     public async Task<IActionResult> Update(int id, ClienteDto dto)
     {
         if (await db.Clientes.FindAsync(id) is not { } c) return NotFound();
@@ -41,6 +48,8 @@ public class ClientesController(TiendaContext db) : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+
+    [ValidateCsrf]
     public async Task<IActionResult> Delete(int id)
     {
         if (await db.Clientes.FindAsync(id) is not { } c) return NotFound();

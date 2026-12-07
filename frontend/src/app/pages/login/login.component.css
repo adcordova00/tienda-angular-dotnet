@@ -1,0 +1,11 @@
+.card { max-width: 360px; margin: 10vh auto; padding: 2rem; border: 1px solid #ddd; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.06); }
+h1 { margin-top: 0; font-size: 1.5rem; }
+label { display: block; margin-top: 1rem; font-weight: 600; }
+input { width: 100%; box-sizing: border-box; padding: .6rem; margin-top: .25rem; border: 1px solid #bbb; border-radius: 6px; font-size: 1rem; }
+input[aria-invalid='true'] { border-color: #c62828; }
+.field-error { min-height: 1.1rem; color: #c62828; font-size: .85rem; margin-top: .2rem; }
+button { width: 100%; margin-top: 1rem; padding: .7rem; border: 0; border-radius: 6px; background: #1565c0; color: #fff; font-size: 1rem; cursor: pointer; }
+button:disabled { background: #9bb8d9; cursor: not-allowed; }
+.alert { padding: .6rem .8rem; border-radius: 6px; font-size: .9rem; }
+.alert.error { background: #fdecea; color: #b71c1c; }
+.alert.info { background: #e8f1fb; color: #0d47a1; }

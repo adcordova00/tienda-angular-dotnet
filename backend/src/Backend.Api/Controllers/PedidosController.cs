@@ -1,12 +1,15 @@
-﻿using Backend.Api.Data;
+using Backend.Api.Data;
 using Backend.Api.Dtos;
 using Backend.Api.Models;
+using Backend.Api.Security;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Api.Controllers;
 
 [ApiController]
+[Authorize(AuthenticationSchemes = SessionDefaults.Scheme)]
 [Route("api/pedidos")]
 public class PedidosController(TiendaContext db) : ControllerBase
 {
@@ -21,6 +24,8 @@ public class PedidosController(TiendaContext db) : ControllerBase
         await db.Pedidos.Include(p => p.Cliente).FirstOrDefaultAsync(p => p.Id == id) is { } p ? ToDto(p) : NotFound();
 
     [HttpPost]
+
+    [ValidateCsrf]
     public async Task<ActionResult<PedidoDto>> Create(PedidoDto dto)
     {
         if (!await db.Clientes.AnyAsync(c => c.Id == dto.ClienteId)) return BadRequest(new { error = "El cliente no existe." });
@@ -31,6 +36,8 @@ public class PedidosController(TiendaContext db) : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+
+    [ValidateCsrf]
     public async Task<IActionResult> Update(int id, PedidoDto dto)
     {
         if (await db.Pedidos.FindAsync(id) is not { } p) return NotFound();
@@ -41,6 +48,8 @@ public class PedidosController(TiendaContext db) : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+
+    [ValidateCsrf]
     public async Task<IActionResult> Delete(int id)
     {
         if (await db.Pedidos.FindAsync(id) is not { } p) return NotFound();

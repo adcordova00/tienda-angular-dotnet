@@ -1,12 +1,15 @@
-﻿using Backend.Api.Data;
+using Backend.Api.Data;
 using Backend.Api.Dtos;
 using Backend.Api.Models;
+using Backend.Api.Security;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Api.Controllers;
 
 [ApiController]
+[Authorize(AuthenticationSchemes = SessionDefaults.Scheme)]
 [Route("api/detalles")]
 public class DetallesController(TiendaContext db) : ControllerBase
 {
@@ -26,6 +29,8 @@ public class DetallesController(TiendaContext db) : ControllerBase
         : null;
 
     [HttpPost]
+
+    [ValidateCsrf]
     public async Task<ActionResult<DetallePedidoDto>> Create(DetallePedidoDto dto)
     {
         if (await ValidarRelaciones(dto) is { } error) return BadRequest(new { error });
@@ -36,6 +41,8 @@ public class DetallesController(TiendaContext db) : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+
+    [ValidateCsrf]
     public async Task<IActionResult> Update(int id, DetallePedidoDto dto)
     {
         if (await db.DetallePedidos.FindAsync(id) is not { } d) return NotFound();
@@ -46,6 +53,8 @@ public class DetallesController(TiendaContext db) : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+
+    [ValidateCsrf]
     public async Task<IActionResult> Delete(int id)
     {
         if (await db.DetallePedidos.FindAsync(id) is not { } d) return NotFound();

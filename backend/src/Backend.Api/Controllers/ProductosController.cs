@@ -1,12 +1,15 @@
-﻿using Backend.Api.Data;
+using Backend.Api.Data;
 using Backend.Api.Dtos;
 using Backend.Api.Models;
+using Backend.Api.Security;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Api.Controllers;
 
 [ApiController]
+[Authorize(AuthenticationSchemes = SessionDefaults.Scheme)]
 [Route("api/productos")]
 public class ProductosController(TiendaContext db) : ControllerBase
 {
@@ -21,6 +24,8 @@ public class ProductosController(TiendaContext db) : ControllerBase
         await db.Productos.Include(p => p.Categoria).FirstOrDefaultAsync(p => p.Id == id) is { } p ? ToDto(p) : NotFound();
 
     [HttpPost]
+
+    [ValidateCsrf]
     public async Task<ActionResult<ProductoDto>> Create(ProductoDto dto)
     {
         if (!await db.Categorias.AnyAsync(c => c.Id == dto.CategoriaId)) return BadRequest(new { error = "La categoría no existe." });
@@ -31,6 +36,8 @@ public class ProductosController(TiendaContext db) : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+
+    [ValidateCsrf]
     public async Task<IActionResult> Update(int id, ProductoDto dto)
     {
         if (await db.Productos.FindAsync(id) is not { } p) return NotFound();
@@ -41,6 +48,8 @@ public class ProductosController(TiendaContext db) : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+
+    [ValidateCsrf]
     public async Task<IActionResult> Delete(int id)
     {
         if (await db.Productos.FindAsync(id) is not { } p) return NotFound();

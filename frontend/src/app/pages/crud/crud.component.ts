@@ -1,20 +1,25 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map, Observable } from 'rxjs';
 import { ApiService, Row } from '../../core/api.service';
+import { AuthService } from '../../core/auth.service';
 import { ENTITIES, EntityConfig, Field } from '../../core/entities';
 
 @Component({
   selector: 'app-crud',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink, RouterLinkActive],
   templateUrl: './crud.component.html',
   styleUrl: './crud.component.css',
 })
 export class CrudComponent {
   private readonly api = inject(ApiService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  readonly auth = inject(AuthService);
+  readonly entities = ENTITIES;
+  readonly exito = signal('');
 
   private readonly key = toSignal(this.route.paramMap.pipe(map(p => p.get('entity') ?? 'categorias')), { initialValue: 'categorias' });
 
@@ -30,9 +35,19 @@ export class CrudComponent {
     this.route.paramMap.subscribe(() => this.load());
   }
 
+  logout(): void {
+    this.auth.logout().subscribe(() => this.router.navigate(['/login']));
+  }
+
+  invalido(name: string): boolean {
+    const c = this.form.controls[name];
+    return !!c && c.invalid && c.touched;
+  }
+
   private load() {
     const cfg = this.config();
     this.error.set('');
+    this.exito.set('');
     this.buildForm(cfg);
     this.api.list(cfg.endpoint).subscribe({ next: r => this.rows.set(r), error: e => this.fail(e) });
     for (const f of cfg.fields.filter(x => x.type === 'ref')) {
@@ -80,7 +95,7 @@ export class CrudComponent {
     }
     const id = this.editingId();
     const req: Observable<unknown> = id === null ? this.api.create(cfg.endpoint, body) : this.api.update(cfg.endpoint, id, body);
-    req.subscribe({ next: () => { this.cancel(); this.load(); }, error: e => this.fail(e) });
+    req.subscribe({ next: () => { this.cancel(); this.load(); this.exito.set(id === null ? 'Registro guardado.' : 'Registro actualizado.'); }, error: e => this.fail(e) });
   }
 
   remove(row: Row) {

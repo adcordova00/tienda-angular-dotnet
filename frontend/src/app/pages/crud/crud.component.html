@@ -1,51 +1,83 @@
-﻿<h2>{{ config().title }}</h2>
+<main class="page">
+  <header class="top">
+    <h1>{{ config().title }}</h1>
+    <nav>
+      <a routerLink="/dashboard">Inicio</a>
+      <span>{{ auth.username() }}</span>
+      <button type="button" class="link" (click)="logout()">Cerrar sesión</button>
+    </nav>
+  </header>
 
-@if (error()) { <p class="error">{{ error() }}</p> }
-
-<form [formGroup]="form" (ngSubmit)="save()" class="form">
-  @for (f of formFields(); track f.name) {
-    <label>
-      {{ f.label }}
-      @switch (f.type) {
-        @case ('bool') { <input type="checkbox" [formControlName]="f.name" /> }
-        @case ('ref') {
-          <select [formControlName]="f.name">
-            <option [ngValue]="null" disabled>Seleccione…</option>
-            @for (o of options()[f.name]; track o['id']) {
-              <option [value]="o['id']">{{ f.ref!.display === 'id' ? '#' + o['id'] + ' · ' + (o['clienteNombre'] ?? '') : o[f.ref!.display] }}</option>
-            }
-          </select>
-        }
-        @default { <input [type]="f.type" [step]="f.step ?? 'any'" [formControlName]="f.name" /> }
-      }
-    </label>
-  }
-  <div class="actions">
-    <button type="submit">{{ editingId() === null ? 'Agregar' : 'Guardar' }}</button>
-    @if (editingId() !== null) { <button type="button" class="secondary" (click)="cancel()">Cancelar</button> }
-  </div>
-</form>
-
-<table>
-  <thead>
-    <tr>
-      <th>ID</th>
-      @for (f of config().fields; track f.name) { <th>{{ f.label }}</th> }
-      <th></th>
-    </tr>
-  </thead>
-  <tbody>
-    @for (r of rows(); track r['id']) {
-      <tr>
-        <td>{{ r['id'] }}</td>
-        @for (f of config().fields; track f.name) { <td>{{ shown(r, f) }}</td> }
-        <td class="row-actions">
-          <button type="button" class="secondary" (click)="edit(r)">Editar</button>
-          <button type="button" class="danger" (click)="remove(r)">Eliminar</button>
-        </td>
-      </tr>
-    } @empty {
-      <tr><td [attr.colspan]="config().fields.length + 2">Sin registros.</td></tr>
+  <nav class="tabs" aria-label="Entidades">
+    @for (e of entities; track e.key) {
+      <a [routerLink]="['/', e.key]" routerLinkActive="active">{{ e.title }}</a>
     }
-  </tbody>
-</table>
+  </nav>
+
+  <section class="card" aria-labelledby="titulo-form">
+    <h2 id="titulo-form">{{ editingId() === null ? 'Registrar' : 'Editar' }} {{ config().title.toLowerCase() }}</h2>
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <div class="grid">
+        @for (f of formFields(); track f.name) {
+          <div>
+            <label [for]="f.name">{{ f.label }}</label>
+            @switch (f.type) {
+              @case ('bool') {
+                <input [id]="f.name" type="checkbox" [formControlName]="f.name" />
+                <div class="field-error"></div>
+              }
+              @case ('ref') {
+                <select [id]="f.name" [formControlName]="f.name" [attr.aria-invalid]="invalido(f.name)">
+                  <option [ngValue]="null" disabled>Seleccione…</option>
+                  @for (o of options()[f.name]; track o['id']) {
+                    <option [value]="o['id']">{{ f.ref!.display === 'id' ? '#' + o['id'] + ' · ' + (o['clienteNombre'] ?? '') : o[f.ref!.display] }}</option>
+                  }
+                </select>
+                <div class="field-error" role="alert">@if (invalido(f.name)) { Selecciona una opción. }</div>
+              }
+              @default {
+                <input [id]="f.name" [type]="f.type" [step]="f.step ?? 'any'" [formControlName]="f.name" [attr.aria-invalid]="invalido(f.name)" />
+                <div class="field-error" role="alert">@if (invalido(f.name)) { Este campo es obligatorio. }</div>
+              }
+            }
+          </div>
+        }
+      </div>
+
+      @if (error()) { <p class="alert error" role="alert">{{ error() }}</p> }
+      @if (exito()) { <p class="alert ok" role="status">{{ exito() }}</p> }
+
+      <button type="submit" [disabled]="form.invalid">{{ editingId() === null ? 'Guardar' : 'Actualizar' }}</button>
+      @if (editingId() !== null) { <button type="button" class="secondary" (click)="cancel()">Cancelar</button> }
+    </form>
+  </section>
+
+  <section class="card" aria-labelledby="titulo-tabla">
+    <h2 id="titulo-tabla">Listado</h2>
+    @if (rows().length === 0) {
+      <p>No hay registros.</p>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            @for (f of config().fields; track f.name) { <th>{{ f.label }}</th> }
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of rows(); track r['id']) {
+            <tr>
+              <td>{{ r['id'] }}</td>
+              @for (f of config().fields; track f.name) { <td>{{ shown(r, f) }}</td> }
+              <td class="acciones">
+                <button type="button" class="secondary" (click)="edit(r)">Editar</button>
+                <button type="button" class="danger" (click)="remove(r)">Eliminar</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+</main>
