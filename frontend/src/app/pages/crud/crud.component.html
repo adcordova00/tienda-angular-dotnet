@@ -1,0 +1,51 @@
+﻿<h2>{{ config().title }}</h2>
+
+@if (error()) { <p class="error">{{ error() }}</p> }
+
+<form [formGroup]="form" (ngSubmit)="save()" class="form">
+  @for (f of formFields(); track f.name) {
+    <label>
+      {{ f.label }}
+      @switch (f.type) {
+        @case ('bool') { <input type="checkbox" [formControlName]="f.name" /> }
+        @case ('ref') {
+          <select [formControlName]="f.name">
+            <option [ngValue]="null" disabled>Seleccione…</option>
+            @for (o of options()[f.name]; track o['id']) {
+              <option [value]="o['id']">{{ f.ref!.display === 'id' ? '#' + o['id'] + ' · ' + (o['clienteNombre'] ?? '') : o[f.ref!.display] }}</option>
+            }
+          </select>
+        }
+        @default { <input [type]="f.type" [step]="f.step ?? 'any'" [formControlName]="f.name" /> }
+      }
+    </label>
+  }
+  <div class="actions">
+    <button type="submit">{{ editingId() === null ? 'Agregar' : 'Guardar' }}</button>
+    @if (editingId() !== null) { <button type="button" class="secondary" (click)="cancel()">Cancelar</button> }
+  </div>
+</form>
+
+<table>
+  <thead>
+    <tr>
+      <th>ID</th>
+      @for (f of config().fields; track f.name) { <th>{{ f.label }}</th> }
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (r of rows(); track r['id']) {
+      <tr>
+        <td>{{ r['id'] }}</td>
+        @for (f of config().fields; track f.name) { <td>{{ shown(r, f) }}</td> }
+        <td class="row-actions">
+          <button type="button" class="secondary" (click)="edit(r)">Editar</button>
+          <button type="button" class="danger" (click)="remove(r)">Eliminar</button>
+        </td>
+      </tr>
+    } @empty {
+      <tr><td [attr.colspan]="config().fields.length + 2">Sin registros.</td></tr>
+    }
+  </tbody>
+</table>
